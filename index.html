@@ -201,13 +201,21 @@
             margin-top: 2px;
         }
 
+        .actions-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
         .status-btn {
-            padding: 8px 14px;
+            padding: 6px 12px;
             border-radius: 8px;
             border: none;
             font-weight: bold;
-            font-size: 12px;
+            font-size: 11px;
             cursor: pointer;
+            white-space: nowrap;
         }
 
         .btn-available {
@@ -220,6 +228,20 @@
             background-color: #fff5f5;
             color: #e53e3e;
             border: 1px solid #fed7d7;
+        }
+
+        .btn-delete {
+            background-color: #fff5f5;
+            color: #e53e3e;
+            border: 1px solid #fed7d7;
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-delete:active {
+            background-color: #fed7d7;
         }
 
         .depleted-section {
@@ -308,14 +330,12 @@
             measurementId: "G-ZX8PFFKWLY"
         };
 
-        // Firebase-ni ishga tushirish
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
         const inventoryCollection = db.collection("store_inventory");
 
         let compressedImageBase64 = "";
 
-        // Kamera rasmini zichlash qismi
         document.getElementById('file-input').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -350,7 +370,6 @@
             reader.readAsDataURL(file);
         });
 
-        // Mahsulot qo'shish formasi
         document.getElementById('product-form').addEventListener('submit', function(e) {
             e.preventDefault();
 
@@ -378,7 +397,6 @@
             });
         });
 
-        // Bor / Tugadi holatini almashtirish funksiyasi
         function toggleStatus(id, currentStatus) {
             const nextStatus = (currentStatus === 'bor') ? 'tugadi' : 'bor';
             inventoryCollection.doc(id).update({
@@ -386,7 +404,15 @@
             });
         }
 
-        // Ma'lumotlarni real vaqtda bazadan o'qish va ekranga chiqarish
+        // MAHSULOTNI BUTUNLAY O'CHIRISH FUNKSIYASI
+        function deleteProduct(id) {
+            if (confirm("Ushbu mahsulotni tizimdan butunlay o'chirmoqchimisiz?")) {
+                inventoryCollection.doc(id).delete().catch(err => {
+                    alert("O'chirishda xatolik: " + err.message);
+                });
+            }
+        }
+
         inventoryCollection.orderBy("createdAt", "desc").onSnapshot(snapshot => {
             const availableList = document.getElementById('available-list');
             const depletedList = document.getElementById('depleted-list');
@@ -417,7 +443,10 @@
                             <div class="product-meta">${p.qty} ${p.unit} × ${p.price.toLocaleString()} so'm</div>
                             <div class="product-price">Jami: ${totalPriceOfItem.toLocaleString()} so'm</div>
                         </div>
-                        <button class="status-btn btn-available" onclick="toggleStatus('${id}', '${p.status}')">Tugadi ➔</button>
+                        <div class="actions-wrapper">
+                            <button class="status-btn btn-available" onclick="toggleStatus('${id}', '${p.status}')">Tugadi ➔</button>
+                            <button class="btn-delete" onclick="deleteProduct('${id}')">❌ O'chirish</button>
+                        </div>
                     `;
                     availableList.appendChild(li);
                 } else {
@@ -429,7 +458,10 @@
                             <div class="product-meta">Kilo/Dona narxi: ${p.price.toLocaleString()} so'm</div>
                             <div style="color: #e53e3e; font-weight: 600; font-size: 11px; margin-top: 2px;">⚠️ Tugagan!</div>
                         </div>
-                        <button class="status-btn btn-depleted" onclick="toggleStatus('${id}', '${p.status}')">➕ Keldi</button>
+                        <div class="actions-wrapper">
+                            <button class="status-btn btn-depleted" onclick="toggleStatus('${id}', '${p.status}')">➕ Keldi</button>
+                            <button class="btn-delete" onclick="deleteProduct('${id}')">❌ O'chirish</button>
+                        </div>
                     `;
                     depletedList.appendChild(li);
                 }
